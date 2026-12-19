@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Puzzle-Helfer</title>
+  <meta name="description" content="Foto von Puzzleteilen machen – die App erkennt Ecken, Randteile und zeigt, wohin jedes Teil gehört.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>🧩 Puzzle-Helfer</h1>
+    <p>Fotografiere deine ausgebreiteten Puzzleteile. Die App sucht die Teile, erkennt Ecken und Randteile und zeigt dir Schritt für Schritt, wohin jedes Teil gehört.</p>
+  </header>
+
+  <main>
+    <!-- Schritt 1 -->
+    <section id="step-input" class="card">
+      <h2>1. Puzzle und Fotos</h2>
+
+      <label class="field">
+        <span>Wie viele Teile hat dein Puzzle?</span>
+        <input type="number" id="pieceCount" min="4" max="3000" value="100" inputmode="numeric">
+      </label>
+
+      <div class="uploads">
+        <div class="upload">
+          <label class="filebtn">
+            📷 Foto der ausgebreiteten Teile
+            <input type="file" id="photoInput" accept="image/*">
+          </label>
+          <img id="photoPreview" class="preview hidden" alt="Vorschau: Foto der Teile">
+        </div>
+        <div class="upload">
+          <label class="filebtn secondary">
+            🖼️ Foto vom Motiv (Kartonbild) – empfohlen
+            <input type="file" id="refInput" accept="image/*">
+          </label>
+          <img id="refPreview" class="preview hidden" alt="Vorschau: Motiv">
+          <button id="refClear" class="link hidden" type="button">Motiv-Foto entfernen</button>
+        </div>
+      </div>
+
+      <details>
+        <summary>So gelingt das Foto</summary>
+        <ul>
+          <li>Teile auf einem <b>einfarbigen Untergrund</b> ausbreiten, der sich deutlich vom Puzzle abhebt (z.&nbsp;B. dunkles Tuch oder heller Tisch).</li>
+          <li>Alle Teile mit dem <b>Bild nach oben</b> legen. Die Teile dürfen sich <b>nicht berühren</b>.</li>
+          <li><b>Gerade von oben</b> fotografieren, gleichmäßiges Licht, möglichst wenig Schatten.</li>
+          <li>Das Motiv-Foto: nur das Puzzlebild, gerade und ohne Rand – also so zuschneiden, dass nur das Bild zu sehen ist.</li>
+          <li>Bei sehr vielen Teilen (500+) werden die Teile auf einem einzigen Foto sehr klein. Dann lieber nur einen Teil der Teile fotografieren und die Teilezahl entsprechend anpassen – oder „Hohe Auflösung“ einschalten.</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary>Erweiterte Einstellungen</summary>
+        <label class="field">
+          <span>Empfindlichkeit der Teile-Erkennung: <b id="sensVal">100&nbsp;%</b></span>
+          <input type="range" id="sens" min="50" max="160" value="100" step="5">
+          <small>Niedriger = mehr wird als Teil erkannt (gut bei Teilen, die dem Untergrund ähneln). Höher = weniger Schatten und Flecken.</small>
+        </label>
+        <label class="check"><input type="checkbox" id="highRes"> Hohe Auflösung (genauer, aber langsamer)</label>
+      </details>
+
+      <div class="actions">
+        <button id="analyzeBtn" class="primary" type="button" disabled>Teile erkennen</button>
+      </div>
+
+      <div class="demo">
+        <span>Noch kein Foto? Probier es mit einem Beispiel:</span>
+        <select id="demoSize" aria-label="Größe des Beispiel-Puzzles">
+          <option value="6x8">48 Teile</option>
+          <option value="9x12">108 Teile</option>
+        </select>
+        <button id="demoBtn" type="button">Beispiel ausprobieren</button>
+        <span id="demoLinks" class="hidden">· <a id="demoPhotoLink" download="beispiel-teile.jpg">Beispiel-Teilefoto</a> · <a id="demoRefLink" download="beispiel-motiv.jpg">Beispiel-Motiv</a></span>
+      </div>
+
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+    </section>
+
+    <!-- Schritt 2 -->
+    <section id="step-detect" class="card hidden">
+      <h2>2. Erkennung prüfen</h2>
+      <div id="detectStats" class="stats"></div>
+      <div class="legend">
+        <span><i style="background:#ff3b30"></i>Ecke</span>
+        <span><i style="background:#ffb300"></i>Rand</span>
+        <span><i style="background:#32ade6"></i>Innenteil</span>
+        <span><i class="q">?</i>unsicher – bitte prüfen</span>
+      </div>
+      <p class="hint">Tippe auf ein Teil, um es zu korrigieren (z.&nbsp;B. wenn ein Randteil als Innenteil erkannt wurde oder etwas gar kein Puzzleteil ist).</p>
+      <div id="pieceTools" class="tools hidden">
+        <span id="selInfo"></span>
+        <div class="btnrow">
+          <button type="button" data-type="corner">Ecke</button>
+          <button type="button" data-type="edge">Rand</button>
+          <button type="button" data-type="inner">Innenteil</button>
+          <button type="button" data-type="removed" id="removeBtn">Kein Puzzleteil</button>
+        </div>
+      </div>
+      <div class="canvas-wrap"><canvas id="detectCanvas"></canvas></div>
+
+      <div class="redo">
+        <label class="field">
+          <span>Falsch erkannt? Empfindlichkeit ändern: <b id="sens2Val">100&nbsp;%</b></span>
+          <input type="range" id="sens2" min="50" max="160" value="100" step="5">
+        </label>
+        <button id="reanalyzeBtn" type="button">Neu erkennen</button>
+      </div>
+
+      <div id="gridBox" class="gridbox hidden">
+        <span>Raster des fertigen Puzzles:</span>
+        <label>Reihen <input type="number" id="rowsInput" min="1" max="100" inputmode="numeric"></label>
+        <label>Spalten <input type="number" id="colsInput" min="1" max="100" inputmode="numeric"></label>
+        <span id="gridInfo"></span>
+      </div>
+      <p id="noRefNote" class="note hidden">Ohne Foto vom Motiv kann die App nicht wissen, wo ein Teil im Bild hingehört. Sie sortiert die Teile dann in <b>Ecken, Rand und Innenteile</b> (jeweils nach Farbe geordnet) – das ist der übliche Start beim Puzzeln. Für die genaue Position bitte oben ein Motiv-Foto hinzufügen.</p>
+
+      <div class="actions">
+        <button id="solveBtn" class="primary" type="button">Puzzle zusammensetzen</button>
+      </div>
+      <p id="status2" class="status" role="status" aria-live="polite"></p>
+    </section>
+
+    <!-- Schritt 3 -->
+    <section id="step-result" class="card hidden">
+      <h2>3. Ergebnis</h2>
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab active" data-tab="full" role="tab">Fertiges Puzzle</button>
+        <button type="button" class="tab" data-tab="steps" role="tab">Schritt für Schritt</button>
+      </div>
+
+      <div id="tab-full">
+        <div id="solveSummary" class="stats"></div>
+        <div class="legend" id="confLegend">
+          <span><i style="background:#2fb344"></i>sicher</span>
+          <span><i style="background:#f5a400"></i>mittel</span>
+          <span><i style="background:#e5383b"></i>unsicher – bitte prüfen</span>
+        </div>
+        <div class="optrow">
+          <label class="check"><input type="checkbox" id="showConf" checked> Sicherheit anzeigen</label>
+          <label class="check" id="showRefWrap"><input type="checkbox" id="showRef"> Motiv durchscheinen lassen</label>
+        </div>
+        <p class="hint" id="swapHint">Ein Teil sitzt falsch? Tippe nacheinander auf zwei Plätze – die Teile werden getauscht.</p>
+        <p id="swapStatus" class="status"></p>
+        <div class="canvas-wrap"><canvas id="fullCanvas"></canvas></div>
+      </div>
+
+      <div id="tab-steps" class="hidden">
+        <div class="stepnav">
+          <button type="button" id="prevBtn">◀ Zurück</button>
+          <div id="stepInfo" class="stepinfo"></div>
+          <button type="button" id="nextBtn" class="primary">Weiter ▶</button>
+        </div>
+        <p id="stepText" class="steptext"></p>
+        <div class="stepgrid">
+          <figure>
+            <figcaption>Wo liegt das Teil? (dein Foto)</figcaption>
+            <div class="canvas-wrap"><canvas id="photoCanvas"></canvas></div>
+          </figure>
+          <figure>
+            <figcaption>Wohin gehört es? (fertiges Puzzle)</figcaption>
+            <div class="canvas-wrap"><canvas id="targetCanvas"></canvas></div>
+          </figure>
+          <figure class="insetfig">
+            <figcaption>So herum hinlegen</figcaption>
+            <canvas id="insetCanvas" width="220" height="220"></canvas>
+          </figure>
+        </div>
+        <div class="tools">
+          <span>Passt es nicht?</span>
+          <div class="btnrow">
+            <button type="button" id="okBtn">✓ Passt</button>
+            <button type="button" id="rotBtn">↻ Drehen</button>
+            <button type="button" id="notPieceBtn">Kein Puzzleteil</button>
+          </div>
+          <small id="moveHint">Gehört das Teil woanders hin? Tippe im rechten Bild auf die richtige Stelle – dann wird getauscht.</small>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Alles läuft nur in deinem Browser – deine Fotos werden nirgendwo hochgeladen.</p>
+  </footer>
+
+  <script src="demo.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
