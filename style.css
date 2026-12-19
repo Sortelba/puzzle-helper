@@ -47,8 +47,7 @@ input[type=range] { width: 100%; max-width: 420px; }
 .check { display: inline-flex; gap: 8px; align-items: center; margin: 4px 16px 4px 0; }
 .check input { width: 20px; height: 20px; }
 
-.uploads { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-bottom: 12px; }
-.upload { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.upload { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; margin-bottom: 12px; max-width: 520px; }
 .filebtn {
   display: inline-block; cursor: pointer; padding: 14px 18px; border-radius: 12px;
   background: var(--accent); color: #fff; font-weight: 600; width: 100%; text-align: center;
@@ -95,8 +94,16 @@ button.active-type { outline: 3px solid var(--accent); }
 .hint { color: var(--muted); margin: 6px 0; }
 .note { background: #fff7e6; border: 1px solid #f0d29a; padding: 10px 12px; border-radius: 10px; }
 
-.canvas-wrap { width: 100%; overflow: hidden; border-radius: 10px; background: #e9e5df; }
-.canvas-wrap canvas { display: block; width: 100%; height: auto; touch-action: manipulation; cursor: pointer; }
+.vwrap { position: relative; width: 100%; }
+.viewer { display: block; width: 100%; height: 60vh; max-height: 760px; border-radius: 10px; background: #e9e5df; touch-action: none; cursor: grab; }
+.viewer.half { height: 48vh; }
+.zoombar { position: absolute; right: 8px; top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.zoombar button { width: 44px; height: 44px; min-height: 0; padding: 0; font-size: 1.3rem; font-weight: 700; background: rgba(255,255,255,0.92); }
+.muted { color: var(--muted); display: block; }
+.progress { height: 14px; background: #e9e5df; border-radius: 999px; overflow: hidden; margin-top: 12px; }
+.progress div { height: 100%; width: 0; background: #2fb344; transition: width 0.3s; }
+.batchdone { border-top: 1px solid var(--border); margin-top: 16px; padding-top: 6px; }
+.upload small { margin-top: 2px; }
 
 .tools { background: #f1f5ff; border: 1px solid #c9d6f5; border-radius: 10px; padding: 10px 12px; margin: 10px 0; }
 .btnrow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
